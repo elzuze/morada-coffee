@@ -18,6 +18,9 @@
   setVh();
   addEventListener('resize', () => { clearTimeout(setVh.t); setVh.t = setTimeout(setVh, 150); });
 
+  /* celulares y pantallas táctiles: animaciones más livianas para que el scroll no se trabe */
+  const LITE = matchMedia('(max-width: 860px), (hover: none)').matches;
+  const BLUR = (px) => (LITE ? 'none' : `blur(${px}px)`);
   const year = $('#year'); if (year) year.textContent = new Date().getFullYear();
 
 
@@ -119,7 +122,8 @@
     nav.dataset.tone = tone;
     if (!first && navLogo) logoHop(navLogo);
   };
-  addEventListener('scroll', navState, { passive: true }); addEventListener('resize', navState); navState();
+  const onScrollTone = () => navState();
+  addEventListener('scroll', onScrollTone, { passive: true }); navState();
 
   /* ---------- Datos ---------- */
   const all = [];
@@ -360,8 +364,8 @@
     const show = (i, instant) => {
       revs.forEach((el, j) => el.classList.toggle('active', j === i));
       if (instant || !motion()) { revs.forEach((el, j) => { el.style.opacity = j === i ? 1 : 0; el.style.visibility = j === i ? 'visible' : 'hidden'; }); return; }
-      revs.forEach((el, j) => { if (j !== i) gsap.to(el, { autoAlpha: 0, y: -12, filter: 'blur(4px)', duration: 0.4, ease: 'power1.in' }); });
-      gsap.fromTo(revs[i], { autoAlpha: 0, y: 16, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.9, delay: 0.2, ease: 'power3.out' });
+      revs.forEach((el, j) => { if (j !== i) gsap.to(el, { autoAlpha: 0, y: -12, filter: BLUR(4), duration: 0.4, ease: 'power1.in' }); });
+      gsap.fromTo(revs[i], { autoAlpha: 0, y: 16, filter: BLUR(6) }, { autoAlpha: 1, y: 0, filter: BLUR(0), duration: 0.9, delay: 0.2, ease: 'power3.out' });
     };
     show(0, true);
     setInterval(() => { r = (r + 1) % revs.length; show(r); }, 6500);
@@ -389,12 +393,16 @@
 
   /* ---------- Scroll suave y pausado (Lenis) sincronizado con ScrollTrigger ---------- */
   if (window.Lenis && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-    const lenis = new Lenis({ lerp: 0.07, wheelMultiplier: 0.8, touchMultiplier: 1.2, anchors: { offset: 0 } });
+    const lenis = new Lenis({
+      lerp: 0.06, wheelMultiplier: 0.7, anchors: { offset: 0 },
+      syncTouch: true, syncTouchLerp: 0.06, touchInertiaMultiplier: 22, touchMultiplier: 0.65,
+    });
     window.lenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
   }
+  if (LITE) ScrollTrigger.config({ ignoreMobileResize: true });
   const EASE = 'expo.out';
   const mm = gsap.matchMedia();
 
@@ -408,7 +416,7 @@
       tl.to({}, { duration: 0 })
         .from('.ring-line', { scale: 0.7, autoAlpha: 0, duration: 1.8 }, 0.1)
         .from('.ring-text', { scale: 0.88, autoAlpha: 0, duration: 1.8 }, 0.25)
-        .fromTo('.character-wrap', { clipPath: 'inset(0% 0% 100% 0%)', filter: 'blur(8px)' }, { clipPath: 'inset(0% 0% 0% 0%)', filter: 'blur(0px)', duration: 2, ease: 'power2.inOut' }, 0.35)
+        .fromTo('.character-wrap', { clipPath: 'inset(0% 0% 100% 0%)', filter: BLUR(8) }, { clipPath: 'inset(0% 0% 0% 0%)', filter: BLUR(0), duration: 2, ease: 'power2.inOut' }, 0.35)
         .from('[data-anim="meta"] > *', { y: 18, autoAlpha: 0, duration: 1, stagger: 0.1 }, 1.4);
       gsap.to('.ring-text', { rotation: 360, duration: 90, repeat: -1, ease: 'none', transformOrigin: '50% 50%' });
       gsap.to('.hero-art', { y: -10, rotation: -2, duration: 2.8, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
@@ -428,6 +436,7 @@
 
     /* ---------- Entra, se queda y sale con el scroll ---------- */
     const inOut = (targets, trigger, from, to, o = {}) => {
+      if (LITE) return gsap.from(targets, { ...from, duration: 1.1, stagger: (o.stagger || 0) * 0.6, ease: EASE, scrollTrigger: { trigger, start: 'top 92%', once: true } });
       const tl = gsap.timeline({ scrollTrigger: { trigger, start: o.start || 'top 95%', end: o.end || 'bottom 5%', scrub: 0.6 } });
       tl.from(targets, { ...from, duration: 1, stagger: o.stagger || 0, ease: 'power2.out' })
         .to({}, { duration: o.hold || 2.4 })
@@ -449,15 +458,15 @@
         current = idx;
         gsap.killTweensOf(items);
         items.forEach((it) => { if (it !== prev && it !== next) { gsap.set(it, { autoAlpha: 0 }); it.classList.remove('active'); } });
-        gsap.to(prev, { yPercent: -30, autoAlpha: 0, filter: 'blur(6px)', duration: 0.3, ease: 'power2.in', onComplete: () => prev.classList.remove('active') });
+        gsap.to(prev, { yPercent: -30, autoAlpha: 0, filter: BLUR(6), duration: 0.3, ease: 'power2.in', onComplete: () => prev.classList.remove('active') });
         next.classList.add('active');
-        gsap.fromTo(next, { yPercent: 30, autoAlpha: 0, filter: 'blur(6px)' }, { yPercent: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 0.8, ease: EASE, delay: 0.3 });
+        gsap.fromTo(next, { yPercent: 30, autoAlpha: 0, filter: BLUR(6) }, { yPercent: 0, autoAlpha: 1, filter: BLUR(0), duration: 0.8, ease: EASE, delay: 0.3 });
         items.forEach((it, i) => it.setAttribute('aria-hidden', String(i !== idx)));
       };
       gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
-          trigger: sp, start: 'top top', end: '+=420%', pin: true, scrub: 1.2,
+          trigger: sp, start: 'top top', end: '+=420%', pin: true, scrub: LITE ? true : 1.2, anticipatePin: 1,
           onUpdate: (self) => show(Math.round(self.progress * steps)),
         },
       }).to('.table-rot', { rotation: -(360 / items.length) * steps }, 0).to('.sp-progress i', { scaleX: 1 }, 0);
@@ -481,6 +490,7 @@
       SplitText.create(statement, {
         type: 'words', autoSplit: true,
         onSplit: (self) => {
+          if (LITE) return gsap.fromTo(self.words, { opacity: 0.12 }, { opacity: 1, duration: 0.6, stagger: 0.025, ease: 'none', scrollTrigger: { trigger: statement, start: 'top 80%', once: true } });
           const tl = gsap.timeline({ scrollTrigger: { trigger: statement, start: 'top 85%', end: 'bottom 10%', scrub: 0.6 } });
           tl.fromTo(self.words, { opacity: 0.12 }, { opacity: 1, stagger: 0.04, ease: 'none' }).to({}, { duration: 0.6 }).to(self.words, { opacity: 0.12, stagger: 0.04, ease: 'none' });
           return tl;
@@ -516,7 +526,7 @@
       const img = $('img', ph);
       gsap.timeline({ scrollTrigger: { trigger: ph, start: 'top 88%' } })
         .fromTo(ph, { clipPath: 'inset(16% 12% 16% 12%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.8, ease: EASE })
-        .fromTo(img, { scale: 1.3, filter: 'blur(6px)' }, { scale: 1, filter: 'blur(0px)', duration: 2, ease: EASE }, 0);
+        .fromTo(img, { scale: 1.3, filter: BLUR(6) }, { scale: 1, filter: BLUR(0), duration: 2, ease: EASE }, 0);
       const inner = $('.ph-in', ph);
       if (inner) gsap.fromTo(inner, { yPercent: -Number(inner.dataset.speed || 6) }, { yPercent: Number(inner.dataset.speed || 6), ease: 'none', scrollTrigger: { trigger: ph, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
@@ -525,7 +535,7 @@
     $$('[data-anim="gallery"]').forEach((gal) => {
       const track = $('.g-track', gal);
       gal.style.overflow = 'hidden';
-      gsap.to(track, { x: () => -Math.max(0, track.scrollWidth - innerWidth), ease: 'none', scrollTrigger: { trigger: gal, start: 'top bottom', end: 'bottom top', scrub: 1, invalidateOnRefresh: true } });
+      gsap.to(track, { x: () => -Math.max(0, track.scrollWidth - innerWidth), ease: 'none', scrollTrigger: { trigger: gal, start: 'top bottom', end: 'bottom top', scrub: LITE ? true : 1, invalidateOnRefresh: true } });
       const items = $$('.g-item', gal);
       gsap.fromTo(items, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, stagger: 0.1, ease: 'power3.inOut', scrollTrigger: { trigger: gal, start: 'top 85%' } });
       gsap.fromTo(items.map((i) => $('img', i)), { scale: 1.25 }, { scale: 1, duration: 1.8, stagger: 0.1, ease: EASE, scrollTrigger: { trigger: gal, start: 'top 85%' } });
@@ -564,8 +574,8 @@
       gsap.from(el, { y: 40, autoAlpha: 0, duration: 1.4, ease: EASE, scrollTrigger: topArea(el) ? null : { trigger: el, start: 'top 90%' } });
       gsap.to(el, { y: -12, rotation: 4, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     });
-    $$('.doodle').forEach((d, i) => gsap.to(d, { rotation: -6, y: -3, duration: 1.8 + (i % 3) * 0.3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
-    $$('.sparks .spark, .end-hearts .heart').forEach((s, i) => gsap.to(s, { scale: 1.2, rotation: 15, duration: 1.4 + (i % 3) * 0.4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
+    if (!LITE) $$('.doodle').forEach((d, i) => gsap.to(d, { rotation: -6, y: -3, duration: 1.8 + (i % 3) * 0.3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
+    if (!LITE) $$('.sparks .spark, .end-hearts .heart').forEach((s, i) => gsap.to(s, { scale: 1.2, rotation: 15, duration: 1.4 + (i % 3) * 0.4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
 
     /* ---------- Logo: entrada lenta y repetición al volver a verlo ---------- */
     const nl = $('#nav .logo');
@@ -633,6 +643,27 @@
       });
     }
   });
+
+  /* el tono del logo lo deciden triggers precalculados: nada de getBoundingClientRect mientras se hace scroll */
+  if (nav) {
+    removeEventListener('scroll', onScrollTone);
+    const zone = (el, tone) => {
+      const t = el.parentElement && el.parentElement.classList.contains('pin-spacer') ? el.parentElement : el;
+      return { tone, st: ScrollTrigger.create({ trigger: t, start: 'top 44px', end: 'bottom 44px', onToggle: () => setTone() }) };
+    };
+    let zones = [];
+    function setTone() {
+      const hit = zones.find((z) => z.st.isActive);
+      const tone = hit ? hit.tone : 'light';
+      if (nav.dataset.tone === tone) return;
+      const first = !nav.dataset.tone;
+      nav.dataset.tone = tone;
+      if (!first && navLogo) logoHop(navLogo);
+    }
+    zones = [...green.map((el) => zone(el, 'green')), ...purple.map((el) => zone(el, 'purple'))];
+    ScrollTrigger.addEventListener('refresh', setTone);
+    setTone();
+  }
 
   addEventListener('load', () => ScrollTrigger.refresh());
   if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh());

@@ -416,3 +416,7 @@ footer .foot-bottom { margin-top: auto; }
 .carta-head { min-height: calc(var(--vh, 1vh) * 100); display: flex; flex-direction: column; justify-content: center; }
 .carta-hero { width: 100%; }
 @media (max-width: 860px) { section { padding: 96px 0; } }
+
+/* capas propias para lo que se mueve con el scroll: menos repintado en celulares */
+.ring-text, .table-rot, .g-track, .ph-in, .sp-item { will-change: transform; }
+html.lenis-smooth { overscroll-behavior: none; }
