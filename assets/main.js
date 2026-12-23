@@ -78,7 +78,7 @@
     o: () => -path._L, duration: opts.duration || 3.6, ease: 'power2.inOut', delay: opts.delay || 0,
     repeat: opts.once ? 0 : -1, repeatDelay: opts.once ? 0 : 3, onUpdate: () => paintArch(path), onComplete: opts.onComplete,
   });
-  const archLoop = (path, delay = 3) => { gsap.killTweensOf(path._s); archReturn(path, { delay }); };
+  const archLoop = (path, delay = 3) => { gsap.killTweensOf(path._s); if (matchMedia('(max-width: 860px), (hover: none)').matches) return; archReturn(path, { delay }); };
   /* entrada: las letras caen saltando una a una y luego el arco se dibuja de izquierda a derecha hasta su punto */
   const logoIntro = (logo, delay = 0) => {
     const path = $('.lg-arch path', logo), chars = $$('.lg-ch', logo);
@@ -392,17 +392,17 @@
   if (window.SplitText) gsap.registerPlugin(SplitText);
 
   /* ---------- Scroll suave y pausado (Lenis) sincronizado con ScrollTrigger ---------- */
-  if (window.Lenis && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const TOUCH = matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (window.Lenis && !TOUCH && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     const lenis = new Lenis({
       lerp: 0.06, wheelMultiplier: 0.7, anchors: { offset: 0 },
-      syncTouch: true, syncTouchLerp: 0.06, touchInertiaMultiplier: 22, touchMultiplier: 0.65,
     });
     window.lenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
   }
-  if (LITE) ScrollTrigger.config({ ignoreMobileResize: true });
+  if (LITE) ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
   const EASE = 'expo.out';
   const mm = gsap.matchMedia();
 
@@ -419,8 +419,8 @@
         .fromTo('.character-wrap', { clipPath: 'inset(0% 0% 100% 0%)', filter: BLUR(8) }, { clipPath: 'inset(0% 0% 0% 0%)', filter: BLUR(0), duration: 2, ease: 'power2.inOut' }, 0.35)
         .from('[data-anim="meta"] > *', { y: 18, autoAlpha: 0, duration: 1, stagger: 0.1 }, 1.4);
       gsap.to('.ring-text', { rotation: 360, duration: 90, repeat: -1, ease: 'none', transformOrigin: '50% 50%' });
-      gsap.to('.hero-art', { y: -10, rotation: -2, duration: 2.8, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
-      gsap.to('.ring', { yPercent: 16, scale: 0.9, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      if (!LITE) gsap.to('.hero-art', { y: -10, rotation: -2, duration: 2.8, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
+      if (!LITE) gsap.to('.ring', { yPercent: 16, scale: 0.9, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
       gsap.to('[data-anim="meta"]', { autoAlpha: 0, y: -30, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '45% top', scrub: true } });
     } else {
     }
@@ -528,7 +528,7 @@
         .fromTo(ph, { clipPath: 'inset(16% 12% 16% 12%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.8, ease: EASE })
         .fromTo(img, { scale: 1.3, filter: BLUR(6) }, { scale: 1, filter: BLUR(0), duration: 2, ease: EASE }, 0);
       const inner = $('.ph-in', ph);
-      if (inner) gsap.fromTo(inner, { yPercent: -Number(inner.dataset.speed || 6) }, { yPercent: Number(inner.dataset.speed || 6), ease: 'none', scrollTrigger: { trigger: ph, start: 'top bottom', end: 'bottom top', scrub: true } });
+      if (inner && !LITE) gsap.fromTo(inner, { yPercent: -Number(inner.dataset.speed || 6) }, { yPercent: Number(inner.dataset.speed || 6), ease: 'none', scrollTrigger: { trigger: ph, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
 
     /* ---------- Galería horizontal: se desliza al hacer scroll ---------- */
@@ -572,7 +572,7 @@
     /* ---------- Dibujos que flotan ---------- */
     $$('[data-anim="bob"]').forEach((el) => {
       gsap.from(el, { y: 40, autoAlpha: 0, duration: 1.4, ease: EASE, scrollTrigger: topArea(el) ? null : { trigger: el, start: 'top 90%' } });
-      gsap.to(el, { y: -12, rotation: 4, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      if (!LITE) gsap.to(el, { y: -12, rotation: 4, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     });
     if (!LITE) $$('.doodle').forEach((d, i) => gsap.to(d, { rotation: -6, y: -3, duration: 1.8 + (i % 3) * 0.3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
     if (!LITE) $$('.sparks .spark, .end-hearts .heart').forEach((s, i) => gsap.to(s, { scale: 1.2, rotation: 15, duration: 1.4 + (i % 3) * 0.4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
@@ -586,7 +586,7 @@
     });
 
     /* ---------- Carta: los favoritos giran en su plato ---------- */
-    $$('.slots li img:not([style])').forEach((img, i) => gsap.to(img, { rotation: 360, duration: 30 + i * 4, repeat: -1, ease: 'none' }));
+    if (!LITE) $$('.slots li img:not([style])').forEach((img, i) => gsap.to(img, { rotation: 360, duration: 30 + i * 4, repeat: -1, ease: 'none' }));
 
     if (!hover) return;
 

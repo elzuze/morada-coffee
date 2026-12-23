@@ -420,3 +420,11 @@ footer .foot-bottom { margin-top: auto; }
 /* capas propias para lo que se mueve con el scroll: menos repintado en celulares */
 .ring-text, .table-rot, .g-track, .ph-in, .sp-item { will-change: transform; }
 html.lenis-smooth { overscroll-behavior: none; }
+
+/* táctil: el anillo gira en su propia capa y nada fuerza repintados al hacer scroll */
+@media (hover: none), (max-width: 860px) {
+  .ring-text { will-change: transform; transform: translateZ(0); }
+  .ph-in, .sp-item { will-change: auto; }
+  .ph .ph-in { inset: 0; }
+  .menu-photo .ph-in { inset: 0; }
+}
