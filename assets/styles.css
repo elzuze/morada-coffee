@@ -393,13 +393,14 @@ footer { background: var(--accent); color: var(--bg); padding: 88px 0 32px; over
 }
 
 /* ---------- Logo: morada. con el arco ---------- */
-.logo { display: inline-block; font-family: 'Fraunces', var(--f-display); font-weight: 700; font-variation-settings: 'SOFT' 100; letter-spacing: -0.035em; line-height: 1; white-space: nowrap; padding-right: .3em; }
-.logo-arch { position: relative; display: inline-block; }
+.logo { display: inline-block; font-family: 'Fraunces', var(--f-display); font-weight: 700; font-variation-settings: 'SOFT' 100, 'opsz' 72; letter-spacing: -0.035em; line-height: 1; white-space: nowrap; position: relative; padding-right: .72em; }
 .lg-ch { display: inline-block; will-change: transform; }
-.lg-arch { position: absolute; left: -0.02em; bottom: -0.02em; width: calc(100% + 0.38em); height: 1.26em; overflow: visible; pointer-events: none; fill: none; stroke: currentColor; stroke-width: max(1px, 0.028em); stroke-linecap: round; }
+/* posición y tamaño medidos en el logo original: la línea izquierda cruza la panza de la "d" y la base queda bajo las letras */
+.lg-arch { position: absolute; left: 2.57em; bottom: -0.087em; width: 1.76em; height: 1.765em; max-width: none; overflow: visible; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: miter; }
+.nav .lg-arch, .tile-brand .lg-arch { stroke-width: 3.6; }
 .nav .wordmark { padding: 14px 0 4px; }
 .nav .logo { font-size: 30px; }
-.foot .wordmark .logo { padding-top: .35em; }
+.foot .wordmark .logo { padding-top: .65em; }
 .tile-brand { background: var(--logo-sage); color: #fff; }
 .tile-brand .logo { font-size: clamp(22px, 2.6vw, 34px); }
 .hero-art, .cta-art, .carta-art { stroke: var(--illus); }

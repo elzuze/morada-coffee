@@ -38,79 +38,44 @@
     });
     wrapChars(logo);
     logo.setAttribute('aria-label', 'morada.');
-    const arch = $('.logo-arch', logo);
-    if (!arch) return;
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'lg-arch'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('viewBox', '0 0 151 151.4');
     const path = document.createElementNS(NS, 'path');
-    svg.appendChild(path); arch.appendChild(svg);
+    /* medidas del logo original: sube por la izquierda, medio círculo, baja por la derecha y cierra por la base */
+    path.setAttribute('d', 'M0 151.4 V75.5 A75.5 75.5 0 0 1 151 75.5 V151.4 Z');
+    path.setAttribute('pathLength', '100'); /* largo fijo: el trazo siempre se completa, a cualquier tamaño */
+    svg.appendChild(path); logo.appendChild(svg);
   });
-  const shapeArches = () => logos.forEach((logo) => {
-    const svg = $('.lg-arch', logo); if (!svg) return;
-    const w = svg.clientWidth, h = svg.clientHeight; if (!w || !h) return;
-    const sw = parseFloat(getComputedStyle(svg).strokeWidth) || 1;
-    const r = w / 2 - sw / 2, x0 = sw / 2, x1 = w - sw / 2, yTop = Math.max(r + sw / 2, sw / 2 + r);
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    const path = $('path', svg);
-    const yb = h - sw / 2, cy = Math.max(yTop, r);
-    /* arco cerrado: sube por la izquierda, cruza la curva, baja por la derecha y vuelve por la base */
-    path.setAttribute('d', `M${x0} ${yb} V${cy} A${r} ${r} 0 0 1 ${x1} ${cy} V${yb} H${x0} Z`);
-    /* largo del arco (sin la base) y largo total del contorno */
-    path._L = path.getTotalLength();
-    path._La = path._L - (x1 - x0);
-    if (!path._s) path._s = { d: logoMotion() ? 0 : path._La, o: 0 };
-    else if (path._drawn) path._s.d = path._La;
-    paintArch(path);
-  });
-  /* el trazo es un solo guion de largo d que se repite cada L: al moverlo, recorre el contorno cerrado */
-  function paintArch(path) {
-    const { d, o } = path._s, L = path._L;
-    path.style.strokeDasharray = `${d} ${Math.max(0.001, L - d)}`;
-    path.style.strokeDashoffset = o;
-  }
-  function logoMotion() { return !!window.gsap && matchMedia('(prefers-reduced-motion: no-preference)').matches; }
-  shapeArches();
-  addEventListener('resize', shapeArches);
-  if (document.fonts) document.fonts.ready.then(shapeArches);
-  /* ciclo: el arco ya está completo; para volver a formarse, el trazo avanza por la línea de la base
-     (se borra desde la izquierda mientras recorre la base) y regresa al punto de partida, otra vez entero */
-  const archReturn = (path, opts = {}) => gsap.fromTo(path._s, { o: 0 }, {
-    o: () => -path._L, duration: opts.duration || 3.6, ease: 'power2.inOut', delay: opts.delay || 0,
-    repeat: opts.once ? 0 : -1, repeatDelay: opts.once ? 0 : 3, onUpdate: () => paintArch(path), onComplete: opts.onComplete,
-  });
-  const archLoop = (path, delay = 3) => { gsap.killTweensOf(path._s); if (matchMedia('(max-width: 860px), (hover: none)').matches) return; archReturn(path, { delay }); };
-  /* entrada: las letras caen saltando una a una y luego el arco se dibuja de izquierda a derecha hasta su punto */
-  const logoIntro = (logo, delay = 0) => {
+  /* bucle propio, independiente del scroll:
+     las letras caen y el arco se dibuja completo -> 3 s quieto -> se borra y se redibuja mientras las letras saltan -> 3 s... */
+  const animateLogo = (logo) => {
     const path = $('.lg-arch path', logo), chars = $$('.lg-ch', logo);
-    if (!logoMotion()) return;
-    const tl = gsap.timeline({ delay });
-    tl.fromTo(chars, { yPercent: -140, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.6, ease: 'bounce.out', stagger: 0.14 });
-    if (path) {
-      gsap.killTweensOf(path._s);
-      path._s.o = 0;
-      tl.fromTo(path._s, { d: 0 }, { d: () => path._La, duration: 3, ease: 'power2.inOut', onUpdate: () => paintArch(path),
-        onComplete: () => { path._drawn = true; archLoop(path); } }, '-=0.9');
-    }
-    return tl;
+    const whole = () => gsap.set(path, { strokeDasharray: 'none', strokeDashoffset: 0 });
+    const dashed = (offset) => () => gsap.set(path, { strokeDasharray: '100 100', strokeDashoffset: offset });
+
+    const loop = gsap.timeline({ paused: true, delay: 3, repeat: -1, repeatDelay: 3 })
+      .call(dashed(0), null, 0)
+      .fromTo(path, { strokeDashoffset: 0 }, { strokeDashoffset: -100, duration: 1.1, ease: 'power2.in', immediateRender: false }, 0.01)
+      .fromTo(path, { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 2.6, ease: 'power2.inOut', immediateRender: false }, 1.15)
+      .to(chars, { yPercent: -40, duration: 0.45, ease: 'power2.out', stagger: 0.12 }, 1.15)
+      .to(chars, { yPercent: 0, duration: 1, ease: 'bounce.out', stagger: 0.12 }, 1.6)
+      .call(whole, null, 3.8);
+
+    dashed(100)();
+    const intro = gsap.timeline({ paused: true, delay: 0.3, onComplete: () => { current = loop; loop.play(); } })
+      .fromTo(chars, { yPercent: -140, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.6, ease: 'bounce.out', stagger: 0.14 }, 0)
+      .to(path, { strokeDashoffset: 0, duration: 2.6, ease: 'power2.inOut' }, 1.2)
+      .call(whole);
+
+    let current = intro;
+    /* solo trabaja mientras el logo está a la vista */
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) current.play(); else current.pause(); }).observe(logo);
   };
-  /* al cambiar de sección: las letras dan un salto lento y el arco hace una vuelta por la base */
-  const logoHop = (logo) => {
-    if (!logoMotion()) return;
-    const path = $('.lg-arch path', logo), chars = $$('.lg-ch', logo);
-    gsap.killTweensOf(chars);
-    gsap.timeline()
-      .to(chars, { yPercent: -45, autoAlpha: 1, duration: 0.45, ease: 'power2.out', stagger: 0.09 }, 0)
-      .to(chars, { yPercent: 0, duration: 1, ease: 'bounce.out', stagger: 0.09 }, 0.45);
-    if (path && path._drawn) {
-      gsap.killTweensOf(path._s);
-      path._s.d = path._La;
-      archReturn(path, { once: true, duration: 2.2, delay: 0.2, onComplete: () => archLoop(path) });
-    }
-  };
+  if (window.gsap && matchMedia('(prefers-reduced-motion: no-preference)').matches) logos.forEach(animateLogo);
 
   /* ---------- Logo flotante: cambia de color según la sección que tiene debajo ---------- */
   const nav = $('#nav');
-  const navLogo = $('#nav .logo');
   const purple = $$('.hero, .carta-head, .band, footer');
   const green = $$('.rincon');
   const under = (list) => list.some((f) => { const r = f.getBoundingClientRect(); return r.top < 44 && r.bottom > 44; });
@@ -118,9 +83,7 @@
     if (!nav) return;
     const tone = under(green) ? 'green' : under(purple) ? 'purple' : 'light';
     if (nav.dataset.tone === tone) return;
-    const first = !nav.dataset.tone;
     nav.dataset.tone = tone;
-    if (!first && navLogo) logoHop(navLogo);
   };
   const onScrollTone = () => navState();
   addEventListener('scroll', onScrollTone, { passive: true }); navState();
@@ -577,14 +540,6 @@
     if (!LITE) $$('.doodle').forEach((d, i) => gsap.to(d, { rotation: -6, y: -3, duration: 1.8 + (i % 3) * 0.3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
     if (!LITE) $$('.sparks .spark, .end-hearts .heart').forEach((s, i) => gsap.to(s, { scale: 1.2, rotation: 15, duration: 1.4 + (i % 3) * 0.4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
 
-    /* ---------- Logo: entrada lenta y repetición al volver a verlo ---------- */
-    const nl = $('#nav .logo');
-    if (nl) logoIntro(nl, $('.hero') ? 0.3 : 0.15);
-    $$('footer .logo, .tile-brand .logo').forEach((lg) => {
-      gsap.set($$('.lg-ch', lg), { autoAlpha: 0 });
-      ScrollTrigger.create({ trigger: lg, start: 'top 85%', onEnter: () => logoIntro(lg), onEnterBack: () => logoHop(lg) });
-    });
-
     /* ---------- Carta: los favoritos giran en su plato ---------- */
     if (!LITE) $$('.slots li img:not([style])').forEach((img, i) => gsap.to(img, { rotation: 360, duration: 30 + i * 4, repeat: -1, ease: 'none' }));
 
@@ -656,9 +611,7 @@
       const hit = zones.find((z) => z.st.isActive);
       const tone = hit ? hit.tone : 'light';
       if (nav.dataset.tone === tone) return;
-      const first = !nav.dataset.tone;
       nav.dataset.tone = tone;
-      if (!first && navLogo) logoHop(navLogo);
     }
     zones = [...green.map((el) => zone(el, 'green')), ...purple.map((el) => zone(el, 'purple'))];
     ScrollTrigger.addEventListener('refresh', setTone);
